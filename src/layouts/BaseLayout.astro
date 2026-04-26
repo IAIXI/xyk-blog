@@ -1,0 +1,85 @@
+---
+import '../styles/global.css';
+
+export interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'XYK 的个人博客' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{title}</title>
+    <script is:inline>
+      (() => {
+        const storageKey = 'xyk-theme';
+        const storedTheme = localStorage.getItem(storageKey);
+        const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = storedTheme || (systemPrefersDark ? 'dark' : 'light');
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="site-shell">
+      <div class="site-glow site-glow-left"></div>
+      <div class="site-glow site-glow-right"></div>
+      <header class="site-header">
+        <nav class="site-nav">
+          <a href="/" class="site-brand">
+            <span class="site-brand-mark">&gt;_</span>
+            <span>XYK Blog</span>
+          </a>
+          <div class="site-nav-actions">
+            <div class="site-nav-links">
+              <a href="/">首页</a>
+              <a href="/blog">文章</a>
+              <a href="/about">关于</a>
+            </div>
+            <button type="button" class="theme-toggle" aria-label="切换主题" data-theme-toggle>
+              <span class="theme-toggle-icon" data-theme-icon>◐</span>
+              <span data-theme-label>主题</span>
+            </button>
+          </div>
+        </nav>
+      </header>
+      <main class="site-main">
+        <slot />
+      </main>
+      <footer class="site-footer">
+        <span>© {new Date().getFullYear()} XYK</span>
+        <span>Built with Astro</span>
+      </footer>
+    </div>
+    <script is:inline>
+      (() => {
+        const storageKey = 'xyk-theme';
+        const root = document.documentElement;
+        const toggle = document.querySelector('[data-theme-toggle]');
+        const label = document.querySelector('[data-theme-label]');
+        const icon = document.querySelector('[data-theme-icon]');
+
+        const applyTheme = (theme) => {
+          root.dataset.theme = theme;
+          if (label) label.textContent = theme === 'dark' ? '深色' : '浅色';
+          if (icon) icon.textContent = theme === 'dark' ? '☾' : '☼';
+        };
+
+        applyTheme(root.dataset.theme || 'dark');
+
+        toggle?.addEventListener('click', () => {
+          const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          localStorage.setItem(storageKey, nextTheme);
+          applyTheme(nextTheme);
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { formatPostDate } from '../utils/date';
+import { inferPostCategory } from '../utils/category';
+import { normalizeTags } from '../utils/tags';
+
+export interface Props {
+  frontmatter?: {
+    title?: string;
+    pubDate?: string | Date;
+    tags?: string[];
+    description?: string;
+    category?: string;
+  };
+}
+
+const { frontmatter = {} } = Astro.props;
+const { title = '', pubDate, tags = [], description, category } = frontmatter;
+const publishedAt = pubDate ? formatPostDate(pubDate) : { iso: '', solar: '', lunar: '' };
+const normalizedTags = normalizeTags(tags);
+const postCategory = inferPostCategory({ title, tags: normalizedTags, category });
+---
+
+<BaseLayout title={title} description={description}>
+  <article class="post-shell">
+    <header class="post-header">
+      <span class="section-chip">Article</span>
+      <h1>{title}</h1>
+      <div class="post-meta">
+        <a href={`/blog?category=${encodeURIComponent(postCategory)}`} class="category-pill category-pill-link">{postCategory}</a>
+        {publishedAt.iso && (
+          <time class="post-date post-date-inline" datetime={publishedAt.iso}>
+            <span class="post-date-solar">{publishedAt.solar}</span>
+          </time>
+        )}
+        {normalizedTags.length > 0 && (
+          <div class="post-tag-row">
+            {normalizedTags.map((tag) => (
+              <a href={`/blog?tag=${encodeURIComponent(tag)}`} class="post-tag">{tag}</a>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
+    <div class="article-content">
+      <slot />
+    </div>
+  </article>
+</BaseLayout>

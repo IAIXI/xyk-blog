@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { formatPostDate, getMoonPhase } from '../../utils/date';
+import { inferPostCategory } from '../../utils/category';
+import { normalizeTags } from '../../utils/tags';
+
+const posts = Object.values(await import.meta.glob('./*.{md,mdx}', { eager: true })).filter((p: any) => !p.url?.endsWith('/blog/'));
+const activeCategory = Astro.url.searchParams.get('category') ?? '';
+const activeTag = Astro.url.searchParams.get('tag') ?? '';
+
+const sortedPosts = posts.sort(
+  (a: any, b: any) => new Date(b.frontmatter.pubDate).valueOf() - new Date(a.frontmatter.pubDate).valueOf()
+);
+
+const enrichedPosts = sortedPosts.map((post: any) => {
+  const normalizedTags = normalizeTags(post.frontmatter.tags);
+  const category = inferPostCategory({
+    title: post.frontmatter.title,
+    tags: normalizedTags,
+    category: post.frontmatter.category,
+  });
+
+  return {
+    ...post,
+    normalizedTags,
+    category,
+  };
+});
+
+const filteredPosts = enrichedPosts.filter((post: any) => {
+  const matchesCategory = !activeCategory || post.category === activeCategory;
+  const matchesTag = !activeTag || post.normalizedTags.includes(activeTag);
+
+  return matchesCategory && matchesTag;
+});
+
+const tagCounts = enrichedPosts.reduce((acc: Record<string, number>, post: any) => {
+  for (const tag of post.normalizedTags) {
+    acc[tag] = (acc[tag] ?? 0) + 1;
+  }
+
+  return acc;
+}, {});
+
+const topTags = Object.entries(tagCounts)
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
+  .slice(0, 12);
+
+const categoryCounts = enrichedPosts.reduce((acc: Record<string, number>, post: any) => {
+  acc[post.category] = (acc[post.category] ?? 0) + 1;
+  return acc;
+}, {});
+
+const topCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
+
+const today = formatPostDate(new Date());
+const moonPhase = getMoonPhase(new Date());
+---
+
+<BaseLayout title="文章 - XYK Blog">
+  <section class="archive-layout">
+    <div class="page-panel archive-main">
+      <div class="section-heading">
+        <span class="section-chip">Archive</span>
+        <h1>所有文章</h1>
+      </div>
+      <p class="section-copy">按时间倒序排列，偏图形学、Web 工程和开发过程记录。</p>
+      {(activeCategory || activeTag) && (
+        <div class="filter-bar">
+          {activeCategory && <span class="filter-pill">分类：{activeCategory}</span>}
+          {activeTag && <span class="filter-pill">标签：{activeTag}</span>}
+          <a href="/blog" class="clear-filter-link">清除筛选</a>
+        </div>
+      )}
+      {filteredPosts.length === 0 ? (
+        <p class="section-copy">还没有文章，即将迁移旧博客内容...</p>
+      ) : (
+        <div class="post-grid post-grid-cards">
+          {filteredPosts.map((post) => {
+            const date = formatPostDate(post.frontmatter.pubDate);
+
+            return (
+              <article class="post-card">
+                <div class="post-card-topline">
+                  <a
+                    href={`/blog?category=${encodeURIComponent(post.category)}`}
+                    class={`category-pill category-pill-link${activeCategory === post.category ? ' is-active' : ''}`}
+                  >
+                    {post.category}
+                  </a>
+                  <time class="post-date post-date-inline" datetime={date.iso}>
+                    <span class="post-date-solar">{date.solar}</span>
+                  </time>
+                </div>
+                <h2>
+                  <a href={post.url} class="post-title-link">{post.frontmatter.title}</a>
+                </h2>
+                {post.frontmatter.description && (
+                  <p>
+                    <a href={post.url} class="post-excerpt-link">{post.frontmatter.description}</a>
+                  </p>
+                )}
+                {post.normalizedTags.length > 0 && (
+                  <div class="post-tag-row">
+                    {post.normalizedTags.map((tag: string) => (
+                      <a
+                        href={`/blog?tag=${encodeURIComponent(tag)}`}
+                        class={`post-tag${activeTag === tag ? ' is-active' : ''}`}
+                      >
+                        {tag}
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+
+    <aside class="side-stack">
+      <section class="side-panel">
+        <span class="section-chip">Today</span>
+        <h2 class="side-title">今日日期</h2>
+        <time class="post-date side-date" datetime={today.iso}>
+          <span class="post-date-solar">{today.solar}</span>
+          <span class="post-date-lunar">{today.lunar}</span>
+        </time>
+        <div class="status-row">
+          <span class="status-label">月相</span>
+          <strong>{moonPhase}</strong>
+        </div>
+      </section>
+
+      <section class="side-panel">
+        <span class="section-chip">Categories</span>
+        <h2 class="side-title">文章分类</h2>
+        <div class="tag-cloud">
+          {topCategories.map(([category, count]) => (
+            <a
+              href={`/blog?category=${encodeURIComponent(category)}`}
+              class={`tag-cloud-item${activeCategory === category ? ' is-active' : ''}`}
+            >
+              <span>{category}</span>
+              <small>{count}</small>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="side-panel">
+        <span class="section-chip">Tags</span>
+        <h2 class="side-title">常用标签</h2>
+        {topTags.length > 0 ? (
+          <div class="tag-cloud">
+            {topTags.map(([tag, count]) => (
+              <a
+                href={`/blog?tag=${encodeURIComponent(tag)}`}
+                class={`tag-cloud-item${activeTag === tag ? ' is-active' : ''}`}
+              >
+                <span>{tag}</span>
+                <small>{count}</small>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="side-copy">还没有可展示的标签。</p>
+        )}
+      </section>
+    </aside>
+  </section>
+</BaseLayout>

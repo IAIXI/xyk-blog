@@ -1,0 +1,21 @@
+{
+  "name": "astro-blog-xyk",
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/react": "^4.2.0",
+    "@astrojs/tailwind": "^6.0.0",
+    "@github/markdown-toolbar-element": "^2.2.3",
+    "@tailwindcss/typography": "^0.5.19",
+    "astro": "^5.7.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tailwindcss": "^3.4.0",
+    "turndown": "^7.2.4"
+  }
+}
